@@ -71,8 +71,60 @@ export function features(tx: Transaction): string {
   const vin = tx.vin ?? [];
   const segwit = vin.some((i) => (i.witness?.length ?? 0) > 0);
   const taproot = vin.some((i) => i.prevout?.scriptpubkey_type === "v1_p2tr");
+  const p2mr = tags(tx).find((t) => t.label === "P2MR")?.on === true;
+  const pq = tags(tx).find((t) => t.label === "PQC")?.on === true;
   if (taproot) return "SegWit, Taproot";
+  if (p2mr) return pq ? "SegWit, P2MR, post-quantum (SHRINCS)" : "SegWit, P2MR";
   return segwit ? "SegWit" : "Legacy, no witness";
+}
+
+export interface Tag {
+  label: string;
+  /** false: shown struck through, as "not used". */
+  on: boolean;
+  hint: string;
+}
+
+const isP2mr = (spk: string | undefined) => spk !== undefined && spk.length === 68 && spk.startsWith("5220");
+const isP2tr = (spk: string | undefined) => spk !== undefined && spk.length === 68 && spk.startsWith("5120");
+
+/** A P2MR script-path spend: the leaf script is the second-to-last witness item, the control block the last. */
+function p2mrLeaf(witness: readonly string[] | undefined): string | undefined {
+  const w = witness ?? [];
+  const cb = w[w.length - 1];
+  if (w.length < 2 || cb === undefined || !/^c[01]/.test(cb) || (cb.length / 2 - 1) % 32 !== 0) return undefined;
+  return w[w.length - 2];
+}
+
+/** Opcodes 0xd2 to 0xd4 (OP_CHECKSHRINCS…), read op by op so push data is never mistaken for one. */
+function usesShrincs(script: string): boolean {
+  for (let i = 0; i < script.length; ) {
+    const op = parseInt(script.slice(i, i + 2), 16);
+    i += 2;
+    if (op >= 1 && op <= 75) i += op * 2;
+    else if (op === 76) i += 2 + parseInt(script.slice(i, i + 2), 16) * 2;
+    else if (op === 77) i += 4 + parseInt(script.slice(i + 2, i + 4) + script.slice(i, i + 2), 16) * 2;
+    else if (op >= 0xd2 && op <= 0xd4) return true;
+  }
+  return false;
+}
+
+/** Feature tags like mempool.space's: Taproot struck through when no output or spent coin uses it. */
+export function tags(tx: Transaction): Tag[] {
+  const vin = tx.vin ?? [];
+  const spks = [...vin.map((i) => i.prevout?.scriptpubkey), ...(tx.vout ?? []).map((o) => o.scriptpubkey)];
+  const p2mr = spks.some(isP2mr);
+  const taproot = spks.some(isP2tr);
+  const leaves = vin.filter((i) => isP2mr(i.prevout?.scriptpubkey)).map((i) => p2mrLeaf(i.witness));
+  const pq = leaves.some((l) => l !== undefined && usesShrincs(l));
+  const rbf = vin.some((i) => !i.is_coinbase && (i.sequence >>> 0) < 0xfffffffe);
+  const out: Tag[] = [];
+  if (p2mr) out.push({ label: "Taproot", on: taproot, hint: taproot ? "Spends or creates a Taproot output" : "No Taproot output: no public key in the address" });
+  else if (taproot) out.push({ label: "Taproot", on: true, hint: "Spends or creates a Taproot output" });
+  if (p2mr) out.push({ label: "P2MR", on: true, hint: "Pay to Merkle root (BIP 360 draft)" });
+  if (pq) out.push({ label: "PQC", on: true, hint: "Spent through a leaf checked with SHRINCS post-quantum signatures" });
+  if (rbf) out.push({ label: "RBF", on: true, hint: "Signals replace-by-fee" });
+  return out;
 }
 
 export const isCoinbase = (tx: Transaction): boolean => tx.vin?.[0]?.is_coinbase === true;

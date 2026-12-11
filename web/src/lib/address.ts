@@ -8,6 +8,7 @@ export type AddressType =
   | "p2wpkh"
   | "p2wsh"
   | "p2tr"
+  | "p2mr"
   | "p2a"
   | "witness"
   | "sp";
@@ -27,6 +28,7 @@ export const TYPE_NAMES: Record<AddressType, { short: string; long: string }> = 
   p2wpkh: { short: "P2WPKH", long: "Pay to witness public key hash (SegWit v0)" },
   p2wsh: { short: "P2WSH", long: "Pay to witness script hash (SegWit v0)" },
   p2tr: { short: "P2TR", long: "Pay to Taproot (SegWit v1)" },
+  p2mr: { short: "P2MR", long: "Pay to Merkle root (SegWit v2, BIP 360 draft): no key path, post-quantum leaves" },
   p2a: { short: "P2A", long: "Pay to anchor" },
   witness: { short: "SegWit", long: "A SegWit version not yet in use" },
   sp: { short: "Silent payments", long: "Silent payments (BIP352): each payment is a new output" },
@@ -100,6 +102,7 @@ export function recognise(input: string): Recognised | null {
     return null;
   }
   if (version === 1 && bytes === 32) return found("p2tr");
+  if (version === 2 && bytes === 32) return found("p2mr");
   // Pay to anchor is the 2-byte v1 program 0x4e73, which always encodes as "pfees".
   if (version === 1 && bytes === 2 && data.startsWith("pfees")) return found("p2a");
   if (version >= 1 && version <= 16 && bytes >= 2 && bytes <= 40) return found("witness");

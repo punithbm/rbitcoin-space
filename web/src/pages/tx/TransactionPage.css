@@ -31,6 +31,20 @@
     font-size: var(--text-sm);
     font-weight: var(--weight-bold);
   }
+  .tx-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #fff;
+    background: #2f9e44;
+  }
+  .tx-tag--off {
+    background: #c92a2a;
+    text-decoration: line-through;
+  }
   .tx-status--pending {
     width: 8rem;
     color: var(--color-line);

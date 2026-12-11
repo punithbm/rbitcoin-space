@@ -106,6 +106,10 @@ const NAMES: Record<number, string> = {
   177: "OP_CHECKLOCKTIMEVERIFY",
   178: "OP_CHECKSEQUENCEVERIFY",
   186: "OP_CHECKSIGADD",
+  // SHRINCS post-quantum signature checks, as run on surge-pqnet (rbitcoin fork, draft).
+  210: "OP_CHECKSHRINCS",
+  211: "OP_CHECKSHRINCSVERIFY",
+  212: "OP_CHECKSHRINCSADD",
   255: "OP_INVALIDOPCODE",
 };
 
@@ -200,6 +204,7 @@ export type ScriptKind =
   | "p2wpkh"
   | "p2wsh"
   | "p2tr"
+  | "p2mr"
   | "anchor"
   | "witness-unknown"
   | "p2pk"
@@ -227,6 +232,8 @@ export function classify(hex: string): ScriptClass {
   if (n === 22 && b[0] === 0 && b[1] === 20) return { kind: "p2wpkh", label: "P2WPKH" };
   if (n === 34 && b[0] === 0 && b[1] === 32) return { kind: "p2wsh", label: "P2WSH" };
   if (n === 34 && b[0] === 0x51 && b[1] === 32) return { kind: "p2tr", label: "P2TR" };
+  // BIP 360 draft: witness v2, the 32-byte Merkle root of the script tree. No key path.
+  if (n === 34 && b[0] === 0x52 && b[1] === 32) return { kind: "p2mr", label: "P2MR" };
   if (n === 4 && b[0] === 0x51 && b[1] === 2 && b[2] === 0x4e && b[3] === 0x73)
     return { kind: "anchor", label: "Pay to anchor" };
   // Any other witness program: version byte, then one push of 2 to 40 bytes and nothing else.

@@ -13,6 +13,7 @@ import {
   MORE_STEP,
   sequenceMeaning,
   shownCount,
+  tags,
   totalIn,
   whyUnspendable,
 } from "./tx";
@@ -104,6 +105,27 @@ const prevout = (type: "v1_p2tr" | "v0_p2wpkh", value: number) => ({
   scriptpubkey_asm: "",
   scriptpubkey_type: type,
   value,
+});
+
+describe("P2MR tags", () => {
+  const p2mr = { scriptpubkey: "5220" + "11".repeat(32), scriptpubkey_type: "unknown", value: 1 } as Vin["prevout"];
+  const cb = "c1" + "22".repeat(32);
+  // <49-byte SHRINCS key> OP_CHECKSHRINCSVERIFY <32 bytes> OP_CHECKSIG
+  const pqLeaf = "31" + "00".repeat(49) + "d3" + "20" + "33".repeat(32) + "ac";
+  // Push data holding 0xd2 bytes is not an OP_CHECKSHRINCS.
+  const decoy = "02d2d2" + "20" + "33".repeat(32) + "ac";
+  const labels = (t: ReturnType<typeof tags>) => t.map((x) => `${x.on ? "" : "~"}${x.label}`);
+
+  it("tags a SHRINCS leaf spend as P2MR and PQC, Taproot struck", () => {
+    const t = tx([vin(0xfffffffd, { witness: ["aa", "bb", pqLeaf, cb], prevout: p2mr })]);
+    expect(labels(tags(t))).toEqual(["~Taproot", "P2MR", "PQC", "RBF"]);
+    expect(features(t)).toBe("SegWit, P2MR, post-quantum (SHRINCS)");
+  });
+
+  it("does not read push data as an opcode", () => {
+    const t = tx([vin(0xffffffff, { witness: ["aa", decoy, cb], prevout: p2mr })]);
+    expect(labels(tags(t))).toEqual(["~Taproot", "P2MR"]);
+  });
 });
 
 describe("transaction facts", () => {

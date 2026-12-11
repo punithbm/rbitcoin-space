@@ -1,0 +1,18 @@
+# syntax=docker/dockerfile:1
+# surge-pqnet: the released 0.6.0 server, with this branch's frontend (P2MR labels, SHRINCS
+# opcodes, feature tags). The server binary is upstream's, unchanged.
+ARG BASE_IMAGE=ghcr.io/smolcars/rbitcoin-space:0.6.0@sha256:4798b3bb176a08294b53559254b522811b805892d583b028ea28b9b4527cd239
+ARG BUN_IMAGE=docker.io/oven/bun:1.4.4-slim@sha256:1846adf22496bd711036aae8be147e57bdebbaea2e5264e3e0b5af1db187d9a4
+
+FROM ${BUN_IMAGE} AS web
+WORKDIR /src/web
+COPY web/package.json web/bun.lock ./
+RUN bun install --frozen-lockfile
+COPY web/ ./
+COPY design/tokens.css design/logo.svg /src/design/
+COPY design/fonts/ /src/design/fonts/
+COPY Cargo.toml /src/Cargo.toml
+RUN bun run typecheck && bun run test && bun run build
+
+FROM ${BASE_IMAGE}
+COPY --from=web /src/web/dist /srv/web

@@ -67,7 +67,7 @@ import {
   type StripPlace,
   stripPlace,
 } from "./state";
-import { confirmations, features, isCoinbase, isTxid, lockTimeMeaning, vsize } from "./tx";
+import { confirmations, features, isCoinbase, isTxid, lockTimeMeaning, tags, vsize } from "./tx";
 import { checkPrivacy } from "../../lib/privacy";
 import { Eye, LIST_ID, TxPrivacy } from "./Privacy";
 import { cardMarks, countTone, sayCount, shownFindings } from "./privacytext";
@@ -587,6 +587,13 @@ function TransactionView(props: { txid: string }) {
           >
             <StatusBadge shown={shownNow()} child={childNow()} />
           </Show>
+          <For each={ready() ? tags(ready()!) : []}>
+            {(t) => (
+              <span class={`tx-tag${t.on ? "" : " tx-tag--off"}`} title={t.hint}>
+                {t.label}
+              </span>
+            )}
+          </For>
           <Show when={following()}>
             <LiveState liveness={live()} network={NETWORK_NAMES[network()]} />
           </Show>
