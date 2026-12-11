@@ -54,12 +54,10 @@ export function watchTheme(): () => void {
  */
 export function toggleTheme(): void {
   const next: Scheme = scheme() === "dark" ? "light" : "dark";
-  const follow = next === osScheme();
-  if (follow) delete root().dataset["theme"];
-  else root().dataset["theme"] = next;
+  // surge-pqnet: dark is the default, so every choice is kept (boot.js would otherwise force dark).
+  root().dataset["theme"] = next;
   try {
-    if (follow) localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, next);
+    localStorage.setItem(KEY, next);
   } catch {
     // Storage blocked (private mode): the choice still applies to this page.
   }

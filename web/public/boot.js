@@ -4,7 +4,8 @@
   const root = document.documentElement;
   try {
     const theme = localStorage.getItem("theme");
-    if (theme === "light" || theme === "dark") root.dataset["theme"] = theme;
+    // surge-pqnet: dark unless the visitor chose light.
+    root.dataset["theme"] = theme === "light" ? "light" : "dark";
   } catch {
     // Storage blocked: the OS setting applies.
   }
