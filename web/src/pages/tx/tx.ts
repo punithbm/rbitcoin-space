@@ -117,7 +117,7 @@ export function tags(tx: Transaction): Tag[] {
   const taproot = spks.some(isP2tr);
   const leaves = vin.filter((i) => isP2mr(i.prevout?.scriptpubkey)).map((i) => p2mrLeaf(i.witness));
   const pq = leaves.some((l) => l !== undefined && usesShrincs(l));
-  const rbf = vin.some((i) => !i.is_coinbase && (i.sequence >>> 0) < 0xfffffffe);
+  const rbf = vin.some((i) => !i.is_coinbase && ((i.sequence ?? 0xffffffff) >>> 0) < 0xfffffffe);
   const out: Tag[] = [];
   if (p2mr) out.push({ label: "Taproot", on: taproot, hint: taproot ? "Spends or creates a Taproot output" : "No Taproot output: no public key in the address" });
   else if (taproot) out.push({ label: "Taproot", on: true, hint: "Spends or creates a Taproot output" });

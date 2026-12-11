@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Transaction, Vin } from "../../lib/esplora";
+import type { Transaction, Vin, Vout } from "../../lib/esplora";
 import { NNBSP } from "../../lib/format";
 import {
   coinbaseHeight,
@@ -108,7 +108,7 @@ const prevout = (type: "v1_p2tr" | "v0_p2wpkh", value: number) => ({
 });
 
 describe("P2MR tags", () => {
-  const p2mr = { scriptpubkey: "5220" + "11".repeat(32), scriptpubkey_type: "unknown", value: 1 } as Vin["prevout"];
+  const p2mr = { scriptpubkey: "5220" + "11".repeat(32), scriptpubkey_type: "unknown", value: 1 } as Vout;
   const cb = "c1" + "22".repeat(32);
   // <49-byte SHRINCS key> OP_CHECKSHRINCSVERIFY <32 bytes> OP_CHECKSIG
   const pqLeaf = "31" + "00".repeat(49) + "d3" + "20" + "33".repeat(32) + "ac";
